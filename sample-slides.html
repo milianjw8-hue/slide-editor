@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>샘플 발표</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Malgun Gothic", sans-serif; background: #0f172a; color: #e2e8f0; overflow: hidden; }
+  .slide { position: absolute; inset: 0; padding: 8vh 8vw; display: flex; flex-direction: column;
+           justify-content: center; opacity: 0; pointer-events: none; transition: opacity .4s; }
+  .slide.active { opacity: 1; pointer-events: auto; }
+  h1 { font-size: 5vw; margin-bottom: 3vh; color: #38bdf8; }
+  h2 { font-size: 3.4vw; margin-bottom: 4vh; color: #38bdf8; }
+  p, li { font-size: 2vw; line-height: 1.7; }
+  ul { padding-left: 2.5vw; }
+  .counter { position: fixed; right: 2vw; bottom: 2vh; font-size: 1.2vw; opacity: .6; }
+</style>
+</head>
+<body>
+  <section class="slide active">
+    <h1>샘플 발표 제목</h1>
+    <p>발표자 이름 · 2026년 12월</p>
+  </section>
+  <section class="slide">
+    <h2>배경</h2>
+    <ul>
+      <li>첫 번째 요점</li>
+      <li>두 번째 요점</li>
+      <li>세 번째 요점</li>
+    </ul>
+  </section>
+  <section class="slide">
+    <h2>결과</h2>
+    <p>핵심 수치는 <strong>42%</strong> 개선입니다.</p>
+  </section>
+  <section class="slide">
+    <h2>감사합니다</h2>
+    <p>질문을 환영합니다.</p>
+  </section>
+  <div class="counter" id="counter"></div>
+<script>
+  const slides = document.querySelectorAll('.slide');
+  let i = 0;
+  function show(n) {
+    slides[i].classList.remove('active');
+    i = Math.max(0, Math.min(n, slides.length - 1));
+    slides[i].classList.add('active');
+    document.getElementById('counter').textContent = (i + 1) + ' / ' + slides.length;
+  }
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ') show(i + 1);
+    if (e.key === 'ArrowLeft') show(i - 1);
+  });
+  document.addEventListener('click', () => show(i + 1));
+  show(0);
+</script>
+</body>
+</html>

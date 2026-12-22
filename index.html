@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>슬라이드 HTML 편집기</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;font:13px/1.4 "Segoe UI","Malgun Gothic",sans-serif;color:#1f2328;background:#eceef1}
+.bar{display:flex;align-items:center;gap:4px;padding:5px 8px;background:#fff;border-bottom:1px solid #d0d7de;flex-wrap:wrap}
+.bar button,.bar select,.bar .btn{height:28px;min-width:28px;padding:0 9px;border:1px solid #d0d7de;border-radius:5px;background:#f6f8fa;font:inherit;color:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+.bar button:hover,.bar .btn:hover{background:#eaeef2}
+.bar button.on{background:#0969da;border-color:#0969da;color:#fff}
+.bar input[type=color]{width:30px;height:28px;padding:2px;border:1px solid #d0d7de;border-radius:5px;background:#f6f8fa;cursor:pointer}
+.sep{width:1px;height:20px;background:#d0d7de;margin:0 5px}
+.grow{flex:1}
+.label{color:#57606a;margin-right:2px}
+#name{font-weight:600;margin-left:6px}
+#pos{min-width:54px;text-align:center}
+#main{flex:1;display:flex;min-height:0}
+#composePane{flex:1;position:relative;overflow:hidden;background:#fff;min-width:0}
+#frame{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:#fff}
+#empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#57606a;font-size:15px;background:#eceef1}
+#empty[hidden]{display:none}
+#code{flex:1;min-width:0;border:0;border-left:1px solid #d0d7de;padding:10px;resize:none;outline:none;font:12px/1.5 Consolas,"D2Coding",monospace;white-space:pre;overflow:auto;background:#0d1117;color:#e6edf3;tab-size:2}
+body[data-view=compose] #code{display:none}
+body[data-view=code] #composePane{display:none}
+#status{padding:3px 10px;background:#fff;border-top:1px solid #d0d7de;color:#57606a;font-size:12px;display:flex;gap:12px}
+</style>
+</head>
+<body data-view="split">
+
+<div class="bar" id="menu">
+  <button id="open" title="Ctrl+O">열기</button>
+  <button id="save" title="Ctrl+S">저장</button>
+  <button id="saveAs" title="Ctrl+Shift+S">다른 이름으로 저장</button>
+  <button id="preview" title="스크립트가 동작하는 실제 슬라이드를 새 탭에서 엽니다">미리보기</button>
+  <span id="name">(파일 없음)</span>
+  <span class="grow"></span>
+  <span class="label">화면 폭</span>
+  <select id="width" title="슬라이드를 이 폭의 창에서 보는 것처럼 축소해 보여줍니다">
+    <option value="0">실제 크기</option>
+    <option value="1280" selected>1280px</option>
+    <option value="1600">1600px</option>
+    <option value="1920">1920px</option>
+  </select>
+  <span class="sep"></span>
+  <button data-view-btn="compose">컴포즈</button>
+  <button data-view-btn="split" class="on">나란히</button>
+  <button data-view-btn="code">코드</button>
+</div>
+
+<div class="bar" id="tools">
+  <button data-cmd="bold" title="굵게 (Ctrl+B)"><b>가</b></button>
+  <button data-cmd="italic" title="기울임 (Ctrl+I)"><i>가</i></button>
+  <button data-cmd="underline" title="밑줄 (Ctrl+U)"><u>가</u></button>
+  <input type="color" id="color" value="#d1242f" title="글자색">
+  <button data-font="0.9" title="글자 작게">가−</button>
+  <button data-font="1.1" title="글자 크게">가+</button>
+  <span class="sep"></span>
+  <button data-cmd="justifyLeft" title="왼쪽 정렬">왼쪽</button>
+  <button data-cmd="justifyCenter" title="가운데 정렬">가운데</button>
+  <button data-cmd="justifyRight" title="오른쪽 정렬">오른쪽</button>
+  <button data-cmd="insertUnorderedList" title="글머리 기호">목록</button>
+  <label class="btn" title="커서 위치에 이미지 삽입">이미지<input type="file" id="imgPick" accept="image/*" hidden></label>
+  <button data-cmd="removeFormat" title="선택한 글자의 서식 지우기">서식 지우기</button>
+  <span class="sep"></span>
+  <button data-act="prev" title="이전 슬라이드 (PageUp)">◀</button>
+  <span id="pos">–</span>
+  <button data-act="next" title="다음 슬라이드 (PageDown)">▶</button>
+  <button data-act="up" title="이 슬라이드를 앞으로 이동">앞으로</button>
+  <button data-act="down" title="이 슬라이드를 뒤로 이동">뒤로</button>
+  <button data-act="dup" title="이 슬라이드 복제">복제</button>
+  <button data-act="del" title="이 슬라이드 삭제">삭제</button>
+</div>
+
+<div id="main">
+  <div id="composePane">
+    <iframe id="frame" title="컴포즈"></iframe>
+    <div id="empty">「열기」로 슬라이드 HTML 파일을 불러오세요.</div>
+  </div>
+  <textarea id="code" spellcheck="false" placeholder="HTML 코드"></textarea>
+</div>
+
+<div id="status"><span id="info"></span><span class="grow"></span><span id="msg"></span></div>
+<input type="file" id="filePick" accept=".html,.htm,text/html" hidden>
+
+<script>
+const $ = id => document.getElementById(id);
+const frame = $('frame'), code = $('code'), pane = $('composePane');
+const HTML_TYPES = [{description: 'HTML 문서', accept: {'text/html': ['.html', '.htm']}}];
+// 슬라이드 한 장에 해당하는 요소를 찾는 후보 (앞에서부터, 2개 이상 걸리는 첫 번째를 사용)
+const SLIDE_SELECTORS = ['.reveal .slides > section', '.slide', '.slides > section', '.deck > section',
+  '.deck > div', 'body > section', 'main > section', '.page', '[data-slide]'];
+const CLASS_GUESSES = ['active', 'current', 'is-active', 'show', 'visible', 'present', 'selected', 'on'];
+// 편집 화면에만 넣는 스타일 (저장할 때 제거됨)
+const EDIT_CSS = '*,*::before,*::after{transition:none!important;animation-duration:0s!important;animation-delay:0s!important}' +
+  '[data-he-cur]{opacity:1!important;visibility:visible!important;transform:none!important;pointer-events:auto!important;z-index:9999!important}' +
+  '[data-he-disp]{display:block!important}';
+
+let doc = null, fileHandle = null, fileName = '', dirty = false;
+let codeIsTruth = false;    // 마지막 수정이 코드 쪽이면 true (저장 시 코드 글자를 그대로 씀)
+let pendingReload = false;  // 코드가 바뀌었는데 컴포즈 화면에 아직 반영 안 됨
+let timer = 0;
+let slides = [], cur = 0, slideSel = '', showMode = 'all', activeClass = '', origActive = new Set();
+
+const viewNow = () => document.body.dataset.view;
+const say = t => { $('msg').textContent = t; };
+
+/* ---------- 문서 불러오기 ---------- */
+function loadHtml(html, keep) {
+  const want = keep ? cur : 0;
+  // 스크립트가 화면을 바꿔 저장 파일에 섞이지 않도록, 편집 화면에서는 스크립트를 막는다.
+  const d = new DOMParser().parseFromString(html, 'text/html');
+  const meta = d.createElement('meta');
+  meta.setAttribute('data-he', '');
+  meta.httpEquiv = 'Content-Security-Policy';
+  meta.content = "script-src 'none'";
+  d.head.prepend(meta);
+  const st = d.createElement('style');
+  st.setAttribute('data-he', '');
+  st.textContent = EDIT_CSS;
+  d.head.append(st);
+  const dt = d.doctype ? '<!DOCTYPE ' + d.doctype.name + '>' : '';
+  return new Promise(resolve => {
+    frame.onload = () => {
+      frame.onload = null;
+      doc = frame.contentDocument;
+      $('empty').hidden = true;
+      doc.designMode = 'on';
+      doc.execCommand('styleWithCSS', false, true);
+      doc.addEventListener('input', changed);
+      doc.addEventListener('keydown', onKey);
+      doc.addEventListener('selectionchange', onSelection);
+      detectSlides();
+      go(want);
+      describe();
+      resolve();
+    };
+    frame.srcdoc = dt + d.documentElement.outerHTML;
+  });
+}
+
+/* ---------- 슬라이드 감지와 이동 ---------- */
+function isHidden(el) {
+  const cs = doc.defaultView.getComputedStyle(el);
+  if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.05) return true;
+  const r = el.getBoundingClientRect(), vw = doc.documentElement.clientWidth;
+  return r.width === 0 || r.right <= 1 || r.left >= vw - 1;
+}
+
+function detectSlides() {
+  slides = []; slideSel = ''; showMode = 'all'; activeClass = ''; origActive = new Set();
+  for (const s of SLIDE_SELECTORS) {
+    const list = [...doc.querySelectorAll(s)];
+    if (list.length >= 2) { slideSel = s; slides = list; break; }
+  }
+  const probe = slides.find(isHidden);
+  if (!probe) return;                       // 전부 보이는 스크롤형 문서
+  // 숨은 슬라이드에 클래스를 붙여 보고, 보이게 만드는 클래스를 "현재 슬라이드" 클래스로 쓴다.
+  const count = {};
+  slides.forEach(s => s.classList.forEach(c => { count[c] = (count[c] || 0) + 1; }));
+  const cands = Object.keys(count).filter(c => count[c] < slides.length).concat(CLASS_GUESSES);
+  for (const c of cands) {
+    if (probe.classList.contains(c)) continue;
+    probe.classList.add(c);
+    const ok = !isHidden(probe);
+    probe.classList.remove(c);
+    if (ok) { activeClass = c; break; }
+  }
+  if (activeClass) {
+    showMode = 'class';
+    origActive = new Set(slides.filter(s => s.classList.contains(activeClass)));
+  } else {
+    showMode = 'force';
+  }
+}
+
+function go(i) {
+  if (!slides.length) { updateNav(); return; }
+  cur = Math.max(0, Math.min(i, slides.length - 1));
+  slides.forEach((s, k) => {
+    if (showMode === 'class') s.classList.toggle(activeClass, k === cur);
+    if (showMode === 'force') { s.removeAttribute('data-he-cur'); s.removeAttribute('data-he-disp'); }
+  });
+  if (showMode === 'force') {
+    const s = slides[cur];
+    if (doc.defaultView.getComputedStyle(s).display === 'none') s.setAttribute('data-he-disp', '');
+    s.setAttribute('data-he-cur', '');
+  }
+  if (showMode !== 'class') slides[cur].scrollIntoView({block: 'start'});
+  updateNav();
+}
+
+function refreshSlides() {
+  if (!slideSel || !doc) return;
+  slides = [...doc.querySelectorAll(slideSel)];
+  cur = Math.min(cur, Math.max(0, slides.length - 1));
+  updateNav();
+}
+
+function onSelection() {
+  const n = doc.getSelection().anchorNode;
+  if (!n) return;
+  const i = slides.findIndex(s => s.contains(n));
+  if (i >= 0 && i !== cur) { cur = i; updateNav(); }
+}
+
+function updateNav() { $('pos').textContent = slides.length ? (cur + 1) + ' / ' + slides.length : '–'; }
+
+function describe() {
+  if (!slides.length) { $('info').textContent = '슬라이드 구분을 찾지 못해 문서 전체를 보여줍니다.'; return; }
+  const how = showMode === 'class' ? '한 장씩 표시' : showMode === 'all' ? '스크롤형' : '한 장씩 강제 표시';
+  $('info').textContent = '슬라이드 ' + slides.length + '장 · ' + how;
+}
+
+/* ---------- 컴포즈 → HTML 코드 ---------- */
+function getHtml() {
+  if (!doc) return '';
+  const root = doc.documentElement.cloneNode(true);
+  root.querySelectorAll('[data-he]').forEach(e => e.remove());
+  root.querySelectorAll('[data-he-cur],[data-he-disp]').forEach(e => {
+    e.removeAttribute('data-he-cur'); e.removeAttribute('data-he-disp');
+  });
+  if (slideSel) {
+    // 편집 중 옮겨 다닌 "현재 슬라이드" 표시를 원래 파일의 상태로 되돌린다.
+    const cs = [...root.querySelectorAll(slideSel)];
+    cs.forEach((s, k) => {
+      if (showMode === 'class') s.classList.toggle(activeClass, origActive.has(slides[k]));
+      if (s.hasAttribute('class') && !s.classList.length) s.removeAttribute('class');
+    });
+    if (showMode === 'class' && origActive.size && cs.length && !cs.some(s => s.classList.contains(activeClass)))
+      cs[0].classList.add(activeClass);
+  }
+  const dt = doc.doctype ? '<!DOCTYPE ' + doc.doctype.name + '>\n' : '';
+  return dt + root.outerHTML + '\n';
+}
+
+function showCode() {
+  const t = code.scrollTop;
+  code.value = getHtml();
+  code.scrollTop = t;
+}
+
+function changed() {
+  dirty = true; codeIsTruth = false; pendingReload = false;
+  refreshSlides();
+  updateTitle();
+  if (viewNow() !== 'compose') { clearTimeout(timer); timer = setTimeout(showCode, 250); }
+}
+
+/* ---------- HTML 코드 → 컴포즈 ---------- */
+code.addEventListener('input', () => {
+  dirty = true; codeIsTruth = true; pendingReload = true;
+  updateTitle();
+  clearTimeout(timer);
+  if (viewNow() === 'split') timer = setTimeout(reload, 500);
+});
+
+async function reload() {
+  if (!pendingReload) return;
+  pendingReload = false;
+  await loadHtml(code.value, true);
+}
+
+/* ---------- 보기 전환 ---------- */
+function applyZoom() {
+  const w = +$('width').value, pw = pane.clientWidth, ph = pane.clientHeight;
+  if (!pw) return;
+  const z = w ? pw / w : 1;
+  frame.style.width = pw / z + 'px';
+  frame.style.height = ph / z + 'px';
+  frame.style.transform = 'scale(' + z + ')';
+}
+
+async function setView(v) {
+  document.body.dataset.view = v;
+  document.querySelectorAll('[data-view-btn]').forEach(b => b.classList.toggle('on', b.dataset.viewBtn === v));
+  applyZoom();
+  if (v !== 'code') await reload();
+  if (v !== 'compose' && !codeIsTruth && doc) showCode();
+}
+
+/* ---------- 서식 도구 ---------- */
+function exec(cmd, val) {
+  if (!doc) return;
+  frame.contentWindow.focus();
+  doc.execCommand(cmd, false, val);
+  changed();
+}
+
+function fontStep(f) {
+  const sel = doc.getSelection();
+  if (!sel.rangeCount) return;
+  let el = sel.anchorNode;
+  if (el && el.nodeType !== 1) el = el.parentElement;
+  if (!el || el === doc.body || el === doc.documentElement) return;
+  const px = parseFloat(doc.defaultView.getComputedStyle(el).fontSize);
+  el.style.fontSize = Math.round(px * f * 10) / 10 + 'px';
+  changed();
+}
+
+const actions = {
+  prev: () => go(cur - 1),
+  next: () => go(cur + 1),
+  up: () => moveSlide(-1),
+  down: () => moveSlide(1),
+  dup() {
+    if (!slides.length) return;
+    slides[cur].after(slides[cur].cloneNode(true));
+    refreshSlides(); go(cur + 1); changed();
+  },
+  del() {
+    if (slides.length < 2 || !confirm((cur + 1) + '번 슬라이드를 삭제할까요?')) return;
+    slides[cur].remove();
+    refreshSlides(); go(cur); changed();
+  }
+};
+
+function moveSlide(d) {
+  const s = slides[cur], t = slides[cur + d];
+  if (!s || !t) return;
+  if (d < 0) t.before(s); else t.after(s);
+  refreshSlides(); go(cur + d); changed();
+}
+
+$('tools').addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
+$('tools').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || !doc) return;
+  if (b.dataset.cmd) exec(b.dataset.cmd);
+  else if (b.dataset.font) fontStep(+b.dataset.font);
+  else if (b.dataset.act) actions[b.dataset.act]();
+});
+$('color').addEventListener('change', e => exec('foreColor', e.target.value));
+$('imgPick').addEventListener('change', e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f || !doc) return;
+  const r = new FileReader();
+  r.onload = () => exec('insertImage', r.result);
+  r.readAsDataURL(f);
+});
+
+/* ---------- 파일 ---------- */
+function updateTitle() {
+  const n = (fileName || '(파일 없음)') + (dirty ? ' ●' : '');
+  $('name').textContent = n;
+  document.title = n + ' - 슬라이드 HTML 편집기';
+}
+
+async function openText(text, name) {
+  fileName = name; codeIsTruth = false; pendingReload = false;
+  if (viewNow() === 'code') await setView('split');
+  await loadHtml(text);
+  if (viewNow() !== 'compose') showCode();
+  dirty = false;
+  updateTitle();
+  say('');
+}
+
+async function openFile() {
+  if (dirty && !confirm('저장하지 않은 변경이 있습니다. 버리고 다른 파일을 열까요?')) return;
+  if (!window.showOpenFilePicker) { $('filePick').click(); return; }
+  let h;
+  try { [h] = await showOpenFilePicker({types: HTML_TYPES}); } catch { return; }
+  const f = await h.getFile();
+  fileHandle = h;
+  await openText(await f.text(), f.name);
+}
+
+$('filePick').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  fileHandle = null;
+  await openText(await f.text(), f.name);
+});
+
+const currentHtml = () => codeIsTruth ? code.value : getHtml();
+
+async function save(as) {
+  const html = currentHtml();
+  if (!html) return;
+  try {
+    if (as || !fileHandle) {
+      if (!window.showSaveFilePicker) {       // 직접 저장을 지원하지 않는 브라우저: 내려받기
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([html], {type: 'text/html;charset=utf-8'}));
+        a.download = fileName || 'slides.html';
+        a.click();
+        dirty = false; updateTitle(); say('내려받기 폴더에 저장했습니다.');
+        return;
+      }
+      fileHandle = await showSaveFilePicker({suggestedName: fileName || 'slides.html', types: HTML_TYPES});
+      fileName = fileHandle.name;
+    }
+    const w = await fileHandle.createWritable();
+    await w.write(html);
+    await w.close();
+    dirty = false; updateTitle();
+    say('저장됨 ' + new Date().toLocaleTimeString());
+  } catch (e) {
+    if (e.name !== 'AbortError') say('저장 실패: ' + e.message);
+  }
+}
+
+function preview() {
+  const html = currentHtml();
+  if (html) window.open(URL.createObjectURL(new Blob([html], {type: 'text/html;charset=utf-8'})), '_blank');
+}
+
+function onKey(e) {
+  const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
+  if (mod && k === 's') { e.preventDefault(); save(e.shiftKey); }
+  else if (mod && k === 'o') { e.preventDefault(); openFile(); }
+  else if (e.currentTarget === doc && e.key === 'PageDown') { e.preventDefault(); go(cur + 1); }
+  else if (e.currentTarget === doc && e.key === 'PageUp') { e.preventDefault(); go(cur - 1); }
+}
+
+$('open').onclick = openFile;
+$('save').onclick = () => save(false);
+$('saveAs').onclick = () => save(true);
+$('preview').onclick = preview;
+$('width').onchange = applyZoom;
+document.querySelectorAll('[data-view-btn]').forEach(b => { b.onclick = () => setView(b.dataset.viewBtn); });
+document.addEventListener('keydown', onKey);
+window.addEventListener('resize', applyZoom);
+window.addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
+applyZoom();
+</script>
+</body>
+</html>
